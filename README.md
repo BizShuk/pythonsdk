@@ -31,5 +31,5 @@ config.get_app_data_dir()          # ~/.config/myapp/data
 ## 開發
 
 ```bash
-uv sync && uv run pytest
+pnpm run run:setup && pnpm test
 ```
