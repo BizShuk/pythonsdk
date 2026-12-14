@@ -1,10 +1,15 @@
 [project]
 name = "pythonsdk"
 dynamic = ["version"]
-description = "Shared Python SDK for the platform workspace (layered config, vault)"
+description = "Shared Python SDK for the platform workspace (layered config, vault, observability)"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["pyyaml>=6", "cryptography>=42"]
+dependencies = [
+    "pyyaml>=6",
+    "cryptography>=42",
+    "opentelemetry-sdk>=1.46.1",
+    "opentelemetry-exporter-otlp-proto-http>=1.46.1",
+]
 
 [dependency-groups]
 dev = ["pytest>=8"]

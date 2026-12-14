@@ -2,7 +2,7 @@
   "name": "pythonsdk",
   "version": "0.0.0",
   "private": true,
-  "description": "Shared Python SDK for the platform workspace (layered config, vault)",
+  "description": "Shared Python SDK for the platform workspace (layered config, vault, observability)",
   "scripts": {
     "run:setup": "./scripts/run.sh",
     "test": "uv run pytest",

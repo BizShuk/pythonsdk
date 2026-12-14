@@ -1,3 +1,4 @@
 # TODO
 
 - 發佈到 PyPI (目前以 git URL 安裝)
+- obs: 一次性 task (pm2 cron 每次新 process) 改送 `task_run_seconds` gauge, 依 inf spec 2026-12-01-sre-telemetry-injection
