@@ -64,6 +64,13 @@ def test_app_dir_search_and_local_override(isolated):
 def test_forced_config_dir(isolated):
     config.default(app_name="myapp", config_dir=str(isolated / "forced"))
     assert config.get_app_config_dir() == str(isolated / "forced")
+    for name, fn in {
+        "logs": config.get_app_logs_dir, "data": config.get_app_data_dir,
+        "secrets": config.get_app_secrets_dir, "assets": config.get_app_assets_dir,
+        "run": config.get_app_run_dir, "tmp": config.get_app_tmp_dir,
+        "backup": config.get_app_backup_dir,
+    }.items():
+        assert fn() == str(isolated / "forced" / name)
     assert config.get_app_name() == "myapp"
     config.default(app_name="myapp")
     assert config.get_config_dir() == ""

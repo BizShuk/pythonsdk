@@ -165,6 +165,31 @@ def get_app_data_dir() -> str:
     return os.path.join(get_app_config_dir(), "data")
 
 
+def get_app_secrets_dir() -> str:
+    """Credentials that are not config sources (keys, OAuth tokens, cookies)."""
+    return os.path.join(get_app_config_dir(), "secrets")
+
+
+def get_app_assets_dir() -> str:
+    """Images and other static media."""
+    return os.path.join(get_app_config_dir(), "assets")
+
+
+def get_app_run_dir() -> str:
+    """Runtime files (lock, socket, pid), meaningless once the process exits."""
+    return os.path.join(get_app_config_dir(), "run")
+
+
+def get_app_tmp_dir() -> str:
+    """Scratch space; may be deleted at any time."""
+    return os.path.join(get_app_config_dir(), "tmp")
+
+
+def get_app_backup_dir() -> str:
+    """<file>.<YYYYMMDD-HHMMSS> backups, never kept in the config root."""
+    return os.path.join(get_app_config_dir(), "backup")
+
+
 def search_paths() -> list[str]:
     paths = [".", "conf"]
     if d := get_app_config_dir():
