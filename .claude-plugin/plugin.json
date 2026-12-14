@@ -1,0 +1,10 @@
+{
+  "name": "pythonsdk",
+  "description": "Python SDK usage toolkit for pythonsdk — layered config (gosdk-compatible), app directory layout, vault, and git-tag pinned installs.",
+  "version": "0.0.0",
+  "author": { "name": "shuk", "url": "https://github.com/bizshuk" },
+  "homepage": "https://github.com/bizshuk/pythonsdk",
+  "repository": "https://github.com/bizshuk/pythonsdk",
+  "license": "MIT",
+  "keywords": ["pythonsdk", "config", "vault", "sdk"]
+}
