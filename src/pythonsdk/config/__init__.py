@@ -9,6 +9,7 @@ from . import vault
 from .config import (
     KNOWN_CONFIG_FILES,
     LAYER_DEFAULT,
+    Layer,
     PROFILE_KEY,
     VAULT_FILE,
     VAULT_LOCAL_FILE,
@@ -20,6 +21,7 @@ from .config import (
     default_values,
     env_name,
     expand_home,
+    file_layers,
     file_settings,
     get,
     get_app_assets_dir,

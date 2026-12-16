@@ -244,9 +244,17 @@ _PARSERS = {
 }
 
 
-def file_settings() -> dict:
-    """Merge every config file found in the search path by precedence."""
-    merged: dict = {}
+@dataclass(frozen=True)
+class Layer:
+    layer: str
+    name: str
+    path: str
+    data: dict
+
+
+def file_layers() -> list[Layer]:
+    """Every config file found and parsed, lowest precedence first."""
+    out: list[Layer] = []
     for src in sources():
         if not src.path:
             continue
@@ -258,7 +266,15 @@ def file_settings() -> dict:
                 src.name, src.path, src.layer, e,
             )
             continue
-        _deep_merge(merged, _lower_keys(data or {}))
+        out.append(Layer(src.layer, src.name, src.path, _lower_keys(data or {})))
+    return out
+
+
+def file_settings() -> dict:
+    """Merge every config file found in the search path by precedence."""
+    merged: dict = {}
+    for layer in file_layers():
+        _deep_merge(merged, layer.data)
     return merged
 
 

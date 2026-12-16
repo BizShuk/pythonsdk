@@ -31,6 +31,24 @@ config.get_app_data_dir()          # ~/.config/myapp/data
 - `default(watch=True)` 會在設定檔變動時重新載入並呼叫 `register_reload_callback` 註冊的 callback.
 - `is_production()`: `PROFILE` 為 `production` 或 `prod` 才為真.
 
+## config 子命令
+
+服務自行掛載, 不註冊就不存在. build 後以 `<svc> config` 執行 (`[project.scripts]` 指向 entry point).
+
+```python
+from pythonsdk.config import cli
+cli.register_default("settings.json", files("mysvc").joinpath("example/settings.example.json").read_bytes())
+config.default(app_name="mysvc")
+if sys.argv[1:2] == ["config"]:
+    sys.exit(cli.run_config(sys.argv[2:]))
+```
+
+- `config [--source]` 合併後的值與來源檔; `--files` 搜尋路徑
+- `config --update a.b=1 --delete c --append tags=x --remove-from tags=y [--file settings.json] [--local]` 預設寫 `~/.config/<app>/settings.local.json`; 任一項失敗整份不寫, 路徑被非 object 擋住即拒絕
+- `settings.json` 接受 JSONC (`//`, `/* */` 註解與結尾逗號); 經 `config` 改寫後註解不保留
+- `config default [--file F] [--force] [--dry-run] [--local]` 建立或補齊預設檔, 改寫前備份 `<file>.bak` (最多 5 份); `register_default` 重複註冊同一檔會報錯, 要覆蓋用 `set_default`
+- vault 檔不可寫, 用 gosdk `config vault`
+
 ## 觀測性 (obs)
 
 ```python

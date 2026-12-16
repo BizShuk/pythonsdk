@@ -44,8 +44,54 @@ def write_env(path: str, m: dict) -> None:
     _write_private(path, body)
 
 
+def _scan(s: str, visit) -> str:
+    """Copy s, calling visit(i) outside string literals; visit returns the index
+    of the last character it consumed, or -1 to copy s[i] as is."""
+    out = []
+    i = 0
+    while i < len(s):
+        if s[i] == '"':
+            start = i
+            i += 1
+            while i < len(s) and s[i] != '"':
+                i += 2 if s[i] == "\\" else 1
+            out.append(s[start : i + 1])
+        else:
+            end = visit(i)
+            if end == -1:
+                out.append(s[i])
+            else:
+                i = end
+        i += 1
+    return "".join(out)
+
+
+_TRAILING_CLOSE = re.compile(r"\s*[}\]]")
+
+
+def to_json(data: str) -> str:
+    """Strip JSONC down to JSON: // and /* */ comments and trailing commas go,
+    string contents stay untouched. Mirrors gosdk encode.ToJSON."""
+
+    def comment(i: int) -> int:
+        if data[i] != "/":
+            return -1
+        if data[i + 1 : i + 2] == "/":
+            nl = data.find("\n", i)
+            return len(data) if nl == -1 else nl - 1
+        if data[i + 1 : i + 2] == "*":
+            end = data.find("*/", i + 2)
+            return len(data) if end == -1 else end + 1
+        return -1
+
+    plain = _scan(data, comment)
+    return _scan(plain, lambda i: i if plain[i] == "," and _TRAILING_CLOSE.match(plain, i + 1) else -1)
+
+
 def parse_json(data: str) -> dict:
-    return json.loads(data) if data.strip() else {}
+    """Decode a settings document; JSONC (comments, trailing commas) accepted."""
+    text = to_json(data)
+    return json.loads(text) if text.strip() else {}
 
 
 def write_json(path: str, m: dict) -> None:

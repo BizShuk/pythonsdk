@@ -7,6 +7,7 @@
 ```tree
 src/pythonsdk/config/
 ├── config.py    # 分層載入, get/set, 目錄, sources, profile
+├── cli.py       # config 子命令 (pythonsdk.config.cli), 服務明確呼叫才執行
 ├── formats.py   # dotenv / JSON / YAML 的 parse 與 write
 ├── vault.py     # .env.vault (ENV-VAULT-2) 解密: 密碼與 device token
 └── watcher.py   # mtime polling 重新載入 + callback
