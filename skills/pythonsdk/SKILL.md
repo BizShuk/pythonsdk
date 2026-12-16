@@ -6,8 +6,10 @@ description: >
     git tag, calling `config.default`, reading keys (get_string / get_int /
     get_bool), layering settings.json / config.yaml / .env / .env.vault,
     resolving ~/.config/<app>/{data,logs,secrets,assets,run,tmp,backup}, hot
-    reload, or opening a gosdk `.env.vault`. Triggers on: "pythonsdk",
+    reload, opening a gosdk `.env.vault`, or giving the service a `config`
+    subcommand (show / update / default seeding). Triggers on: "pythonsdk",
     "config.default in python", "python 讀設定", "python config",
+    "pythonsdk config 子命令", "run_config", "register_default",
     "get_app_data_dir", ".env.vault in python", "升級 pythonsdk", "uv add pythonsdk",
     "obs.start", "record_http", "python metrics", "python tracing",
     "送 loki", "接 VictoriaMetrics", "觀測性".
@@ -25,14 +27,14 @@ description: >
 
 ```bash
 git ls-remote --tags https://github.com/bizshuk/pythonsdk   # 看有哪些版本
-uv add git+https://github.com/bizshuk/pythonsdk --tag v0.0.1
+uv add git+https://github.com/bizshuk/pythonsdk --tag v0.0.3
 ```
 
 寫進 `pyproject.toml` 的結果:
 
 ```toml
 [tool.uv.sources]
-pythonsdk = { git = "https://github.com/bizshuk/pythonsdk.git", tag = "v0.0.1" }
+pythonsdk = { git = "https://github.com/bizshuk/pythonsdk.git", tag = "v0.0.3" }
 ```
 
 沒有 `tag` 等於追 master. 升級: 改 `tag` 後 `uv sync`.
@@ -64,6 +66,7 @@ config.is_production()                         # PROFILE=production|prod
 - 搜尋目錄 `.`, `./conf`, `~/.config/<app_name>`; 每個檔名取第一個找到的目錄.
 - Key 不分大小寫, 巢狀用 `.`; 對應 env 名稱 = `config.env_name(key)` (大寫, `.` 換 `_`).
 - 新服務一律用扁平大寫 key (`DB_DSN`, `SERVER_ADDR`), 避免巢狀 key 在沒有設定檔時接不到 env.
+- `settings.json` 接受 JSONC (`//`, `/* */` 註解, 結尾逗號), 與 gosdk 相同.
 
 ## App 目錄
 
@@ -89,9 +92,41 @@ cb_id = config.register_reload_callback(rebuild_clients)
 # config.unregister_reload_callback(cb_id); config.stop_watch()
 ```
 
+## config 子命令 (服務 CLI)
+
+服務自行掛載, 沒註冊就不存在, 不影響原有指令. 掛上後 build 結果直接跑 `<svc> config` (`pyproject.toml` 的 `[project.scripts]` 指向 entry point).
+
+```python
+import sys
+from importlib.resources import files
+from pythonsdk import config
+from pythonsdk.config import cli
+
+def main() -> None:
+    cli.register_default("settings.json", files("mysvc").joinpath("example/settings.example.json").read_bytes())
+    config.default(app_name="mysvc")                  # 先 default, 寫入目標才會落在 ~/.config/mysvc
+    if sys.argv[1:2] == ["config"]:
+        sys.exit(cli.run_config(sys.argv[2:]))
+```
+
+| 指令 | 作用 |
+| --- | --- |
+| `config [--source]` | 合併後每個 key 的值與來源 (檔案 / `env X` / `default`); `--source` 加列被蓋掉的值 |
+| `config --files` | 每個檔名實際解析到的路徑 |
+| `config --update a.b=1 --delete c` | 寫 `~/.config/<app>/settings.local.json`; 值能 parse 成 JSON 就保留型別 |
+| `config --append tags=x --remove-from tags=y` | 陣列加入 / 移除單一字串元素; `.env` 拒絕 |
+| `--file <name>` / `--local` | 改寫 `config.yaml`, `config.local.yaml`, `settings.json`, `.env`, `.env.local` 等; `--local` 改寫工作目錄 |
+| `config default [--file F] [--force] [--dry-run] [--local]` | 建立預設檔, 已存在只補缺的 key; 改寫前備份 `<file>.bak`, 最多 5 份 |
+
+- 同一次指令任一項失敗 (例如 `a` 是數字卻寫 `a.b`) 整份檔案不寫.
+- 寫完若更高優先的檔仍設了同 key, 輸出 `warning ... still overridden by`.
+- `register_default` 重複註冊同一檔會報錯; 刻意覆蓋用 `set_default`.
+- 沒 `appName` 時 `config default` 拒絕執行, 除非 `--local`.
+- vault 檔不可寫, 用 gosdk `config vault`.
+
 ## Vault
 
-`.env.vault` 在 `default()` 時自動解開, 解鎖靠 `VAULT_PASSWORD`, 或 `VAULT_TOKEN` + device key (`~/.config/gosdk/vault-device.key`, 可用 `VAULT_DEVICE_KEY_FILE` 改). 本 SDK 只讀: 建立 vault, 加 key, 發 token 都用 gosdk 的 `config vault` 子命令.
+`.env.vault` 在 `default()` 時自動解開, 解鎖靠 `VAULT_PASSWORD`, 或 `VAULT_TOKEN` + device key (`~/.config/gosdk/vault-device.key`, 可用 `VAULT_DEVICE_KEY_FILE` 改). 本 SDK 只讀: 建立 vault, 加 key, 發 token 都用 gosdk 的 `config vault` 子命令 (本 SDK 的 `config` 子命令也不寫 vault).
 
 需要自己解檔時用 `config.vault.open_vault(data, password)` / `config.vault.open_with_token(data, device_key, token)`.
 
